@@ -41,6 +41,76 @@ const formatDate = s => {
         : d.toLocaleDateString();
 };
 
+// NEW FEATURE: Edit existing task
+function editTask(task) {
+
+    const newTitle = prompt('Edit task name:', task.title);
+
+    if (newTitle === null) return;
+
+    const title = newTitle.trim();
+
+    if (!title || title.length > 100) {
+        alert('Task name must contain 1 to 100 characters.');
+        return;
+    }
+
+    const newPriority = prompt(
+        'Enter priority (High, Medium, Low):',
+        task.priority
+    );
+
+    if (newPriority === null) return;
+
+    const priority = newPriority.trim().toLowerCase();
+
+    const validPriorities = {
+        high: 'High',
+        medium: 'Medium',
+        low: 'Low'
+    };
+
+    if (!validPriorities[priority]) {
+        alert('Please enter High, Medium or Low.');
+        return;
+    }
+
+    const newDue = prompt(
+        'Enter due date (YYYY-MM-DD), or leave blank:',
+        task.due || ''
+    );
+
+    if (newDue === null) return;
+
+    const due = newDue.trim();
+
+    if (due && !/^\d{4}-\d{2}-\d{2}$/.test(due)) {
+        alert('Please use YYYY-MM-DD date format.');
+        return;
+    }
+
+    if (due) {
+        const parsed = new Date(due + 'T12:00:00');
+
+        if (
+            Number.isNaN(parsed.getTime()) ||
+            parsed.getFullYear() !== Number(due.slice(0, 4)) ||
+            parsed.getMonth() + 1 !== Number(due.slice(5, 7)) ||
+            parsed.getDate() !== Number(due.slice(8, 10))
+        ) {
+            alert('Please enter a valid date.');
+            return;
+        }
+    }
+
+    task.title = title;
+    task.priority = validPriorities[priority];
+    task.due = due;
+
+    save();
+    render();
+}
+
 function render() {
 
     const done = tasks.filter(t => t.done).length;
@@ -56,7 +126,6 @@ function render() {
     const list = $('taskList');
     list.replaceChildren();
 
-    // Task filtering and searching
     const visible = tasks.filter(t => {
 
         const matchesFilter =
@@ -106,6 +175,19 @@ function render() {
 
         info.lastChild.append(badge);
 
+        // NEW: Edit button
+        const edit = make('button', 'Edit', 'secondary');
+        edit.type = 'button';
+
+        edit.setAttribute(
+            'aria-label',
+            'Edit ' + t.title
+        );
+
+        edit.addEventListener('click', () => {
+            editTask(t);
+        });
+
         const del = make('button', 'Delete', 'delete');
         del.type = 'button';
 
@@ -120,7 +202,7 @@ function render() {
             render();
         });
 
-        li.append(check, info, del);
+        li.append(check, info, edit, del);
         list.append(li);
     });
 
@@ -213,7 +295,7 @@ $('taskForm').addEventListener('submit', e => {
     render();
 });
 
-// NEW FEATURE: Live task search
+// Live task search
 $('taskSearch').addEventListener('input', e => {
     searchQuery = e.target.value.trim().toLowerCase();
     render();
